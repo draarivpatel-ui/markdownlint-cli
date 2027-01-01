@@ -99,6 +99,14 @@ function readConfiguration(userConfigFile) {
   return config;
 }
 
+function isDirectoryFollowingSymlinks(file) {
+  try {
+    return fs.statSync(file).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 function prepareFileList(files, fileExtensions, previousResults) {
   const globOptions = {
     dot: Boolean(options.dot),
@@ -119,7 +127,8 @@ function prepareFileList(files, fileExtensions, previousResults) {
 
   files = files.map(file => {
     try {
-      if (fs.lstatSync(file).isDirectory()) {
+      const fileStats = fs.lstatSync(file);
+      if (fileStats.isDirectory() || (fileStats.isSymbolicLink() && isDirectoryFollowingSymlinks(file))) {
         // Directory (file falls through to below); escape its name so characters like `(` or `[` are not read as a glob
         if (previousResults) {
           const matcher = new minimatch.Minimatch(path.posix.join(minimatch.escape(posixPath(path.resolve(processCwd, file)), {magicalBraces: true}), '**', extensionGlobPart), globOptions);
