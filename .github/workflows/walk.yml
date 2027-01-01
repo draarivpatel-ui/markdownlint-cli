@@ -28,11 +28,11 @@ jobs:
       - name: Install packages
         run: npm ci
 
-      - name: Compare master and round 1 behavior
+      - name: Compare master and candidate behavior
         shell: bash
         run: |
           set -u
-          cp markdownlint.js "$RUNNER_TEMP/round1-markdownlint.js"
+          cp markdownlint.js "$RUNNER_TEMP/candidate-markdownlint.js"
 
           run_test() {
             local label="$1"
@@ -60,17 +60,20 @@ jobs:
           run_test MASTER_RULES 'Custom rule package through a symbolic link loads only its entry point'
           master_rules=$test_status
 
-          cp "$RUNNER_TEMP/round1-markdownlint.js" markdownlint.js
-          run_test ROUND1_INPUT 'linting a directory through a symbolic link works'
-          round1_input=$test_status
-          run_test ROUND1_IGNORE 'ignoring a directory through a symbolic link works'
-          round1_ignore=$test_status
-          run_test ROUND1_RULES 'Custom rule package through a symbolic link loads only its entry point'
-          round1_rules=$test_status
+          cp "$RUNNER_TEMP/candidate-markdownlint.js" markdownlint.js
+          run_test CANDIDATE_INPUT 'linting a directory through a symbolic link works'
+          candidate_input=$test_status
+          run_test CANDIDATE_IGNORE 'ignoring a directory through a symbolic link works'
+          candidate_ignore=$test_status
+          run_test CANDIDATE_RULES 'Custom rule package through a symbolic link loads only its entry point'
+          candidate_rules=$test_status
           set -e
 
-          echo "SUMMARY master_input=$master_input master_ignore=$master_ignore master_rules=$master_rules round1_input=$round1_input round1_ignore=$round1_ignore round1_rules=$round1_rules"
-          if [ "$master_input" -eq 0 ] || [ "$master_ignore" -eq 0 ] || [ "$master_rules" -ne 0 ] || [ "$round1_input" -ne 0 ] || [ "$round1_ignore" -ne 0 ] || [ "$round1_rules" -eq 0 ]; then
+          echo "SUMMARY master_input=$master_input master_ignore=$master_ignore master_rules=$master_rules candidate_input=$candidate_input candidate_ignore=$candidate_ignore candidate_rules=$candidate_rules"
+          if [ "$master_input" -eq 0 ] || [ "$master_ignore" -eq 0 ] || [ "$master_rules" -ne 0 ] || [ "$candidate_input" -ne 0 ] || [ "$candidate_ignore" -ne 0 ] || [ "$candidate_rules" -ne 0 ]; then
             echo "Unexpected proof result"
             exit 1
           fi
+
+      - name: Lint and test candidate files
+        run: npx xo markdownlint.js test/test.js && npx ava
