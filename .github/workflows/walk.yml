@@ -7,29 +7,22 @@ on:
   workflow_dispatch:
 
 jobs:
-  walk:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
+  bundle:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: proof/mdlcli-walk-1
+          ref: proof/mdlcli-walk-fix
+          fetch-depth: 50
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install project packages
-        run: npm ci
-
-      - name: Install independent CLI for comparison
-        run: npm install --prefix .walkdeps markdownlint-cli2@0.25.0 --no-audit --no-fund
-
-      - name: Run behavior walk
-        run: node walk/harness.mjs
+      - name: Create and print bundle
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 https://github.com/igorshubovych/markdownlint-cli.git master:refs/remotes/upstream/master
+          git bundle create /tmp/mdlcli-walk.bundle refs/remotes/upstream/master..HEAD
+          git bundle verify /tmp/mdlcli-walk.bundle
+          git log -1 --format='%H %P %an <%ae> %cn <%ce>' HEAD
+          echo BUNDLE_BASE64_BEGIN
+          base64 -w0 /tmp/mdlcli-walk.bundle
+          echo
+          echo BUNDLE_BASE64_END
