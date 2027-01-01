@@ -426,6 +426,7 @@ function configWalk() {
   const iniBoolean = cli(['target.md'], {cwd: iniRoot});
   observe('INI .markdownlintrc boolean false', 'README documents INI; run-con documentation warns that values are strings', `exit=${iniBoolean.code}; stderr=${iniBoolean.stderr}`);
   write(path.join(iniRoot, '.markdownlintrc'), '[MD013]\nline_length = 3\n');
+  write(path.join(iniRoot, 'target.md'), '# one two three four\n');
   const iniNumber = cli(['target.md'], {cwd: iniRoot});
   observe('INI .markdownlintrc numeric option', 'README documents INI; closed issue 74 concerned numeric strings', `exit=${iniNumber.code}; stderr=${iniNumber.stderr}`);
 }
@@ -601,6 +602,28 @@ function cli2SpotWalk() {
   observe('markdownlint-cli2 spot comparison for --config with extends', 'markdownlint-cli2 same documented --config and extends behavior', `oursExit=${ours.code}; oursStderr=${ours.stderr}; cli2Exit=${theirs.code}; cli2Stdout=${theirs.stdout.slice(0, 500)}; cli2Stderr=${theirs.stderr}`);
 }
 
+function customRulesWalk() {
+  const input = '# Input\n';
+  const rulePath = path.join(repo, 'test', 'custom-rules', 'files', 'test-rule-1.cjs');
+  const rule = require(rulePath);
+  const direct = lint({
+    markdownItFactory,
+    config: {default: true},
+    customRules: [rule],
+    strings: {stdin: input},
+  }).stdin;
+  const result = cli(['--json', '--rules', 'test/custom-rules/files/test-rule-1.cjs', '--stdin'], {cwd: repo, input});
+  let same = false;
+  let why = '';
+  try {
+    same = JSON.stringify(canonicalErrors(direct)) === JSON.stringify(canonicalErrors(parseCliJson(result)));
+  } catch (error) {
+    why = error.message;
+  }
+
+  check('custom rule file matches markdownlint library', same && result.code === 1, 'markdownlint library with the same rule object', `exit=${result.code}; same=${same}; why=${why}; stderr=${result.stderr}`);
+}
+
 function basicWalk() {
   const version = cli(['--version']);
   check('--version matches package version', version.code === 0 && version.stdout.trim() === JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8')).version, 'README usage', `exit=${version.code}; stdout=${version.stdout}; stderr=${version.stderr}`);
@@ -612,6 +635,7 @@ function basicWalk() {
 
 try {
   basicWalk();
+  customRulesWalk();
   configWalk();
   enableDisableWalk();
   ignoreWalk();
