@@ -44,7 +44,8 @@ jobs:
             set -e
             cat "$RUNNER_TEMP/ava.out"
             echo "${label}_EXIT=$status"
-            return "$status"
+            test_status=$status
+            return 0
           }
 
           set -e
@@ -53,19 +54,19 @@ jobs:
 
           set +e
           run_test MASTER_INPUT 'linting a directory through a symbolic link works'
-          master_input=$?
+          master_input=$test_status
           run_test MASTER_IGNORE 'ignoring a directory through a symbolic link works'
-          master_ignore=$?
+          master_ignore=$test_status
           run_test MASTER_RULES 'Custom rule package through a symbolic link loads only its entry point'
-          master_rules=$?
+          master_rules=$test_status
 
           cp "$RUNNER_TEMP/round1-markdownlint.js" markdownlint.js
           run_test ROUND1_INPUT 'linting a directory through a symbolic link works'
-          round1_input=$?
+          round1_input=$test_status
           run_test ROUND1_IGNORE 'ignoring a directory through a symbolic link works'
-          round1_ignore=$?
+          round1_ignore=$test_status
           run_test ROUND1_RULES 'Custom rule package through a symbolic link loads only its entry point'
-          round1_rules=$?
+          round1_rules=$test_status
           set -e
 
           echo "SUMMARY master_input=$master_input master_ignore=$master_ignore master_rules=$master_rules round1_input=$round1_input round1_ignore=$round1_ignore round1_rules=$round1_rules"
