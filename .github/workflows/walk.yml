@@ -1,0 +1,35 @@
+name: Walk
+
+on:
+  push:
+    branches:
+      - proof/mdlcli-walk-1
+  workflow_dispatch:
+
+jobs:
+  walk:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: proof/mdlcli-walk-1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install project packages
+        run: npm ci
+
+      - name: Install independent CLI for comparison
+        run: npm install --prefix .walkdeps markdownlint-cli2@0.25.0 --no-audit --no-fund
+
+      - name: Run behavior walk
+        run: node walk/harness.mjs
