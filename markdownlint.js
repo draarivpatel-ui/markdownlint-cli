@@ -273,11 +273,8 @@ function loadCustomRules(rules) {
     try {
       const resolvedPath = tryResolvePath(rule);
       const isRuleSymbolicLink = fs.existsSync(resolvedPath) && fs.lstatSync(resolvedPath).isSymbolicLink();
-      if (isRuleSymbolicLink) {
-        return defaultExport(require(path.resolve(resolvedPath)));
-      }
-
-      const fileList = prepareFileList([resolvedPath], ['js', 'cjs', 'mjs']).flatMap(filepath => defaultExport(require(filepath.absolute)));
+      const ruleFiles = isRuleSymbolicLink ? [path.resolve(resolvedPath)] : prepareFileList([resolvedPath], ['js', 'cjs', 'mjs']).map(file => file.absolute);
+      const fileList = ruleFiles.flatMap(filepath => defaultExport(require(filepath)));
       if (fileList.length === 0) {
         throw new Error('No such rule');
       }
