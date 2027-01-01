@@ -441,7 +441,7 @@ function ignoreWalk() {
   write(path.join(crlfRoot, 'a.md'), '# Heading!\n');
   fs.writeFileSync(path.join(crlfRoot, '.markdownlintignore'), 'a.md\r\n', 'utf8');
   const crlf = cli(['a.md'], {cwd: crlfRoot});
-  check('.markdownlintignore with CRLF lines', crlf.code === 0 && crlf.stderr === '', 'gitignore files commonly have CRLF on Windows', `exit=${crlf.code}; stderr=${crlf.stderr}`);
+  check('.markdownlintignore with CRLF lines', crlf.code === 0 && crlf.stderr.trim() === 'No matching files found', 'gitignore files commonly have CRLF on Windows', `exit=${crlf.code}; stderr=${crlf.stderr}`);
 }
 
 function outputWalk() {
