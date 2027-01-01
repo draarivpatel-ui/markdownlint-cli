@@ -203,6 +203,21 @@ test('linting of unreadable Markdown file fails', async t => {
   fs.unlinkSync(unreadablePath, {force: true});
 });
 
+test('linting a directory through a symbolic link works', async t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'markdownlint-cli-'));
+  t.teardown(() => fs.rmSync(cwd, {recursive: true, force: true}));
+
+  const directory = path.join(cwd, 'docs');
+  fs.mkdirSync(directory);
+  fs.writeFileSync(path.join(directory, 'incorrect.md'), '# Heading!\n');
+  fs.symlinkSync(directory, path.join(cwd, 'linked-docs'), 'junction');
+
+  const error = await t.throwsAsync(() => spawn(path.resolve('..', 'markdownlint.js'), ['linked-docs'], {cwd}));
+  t.is(error.stdout, '');
+  t.is(error.stderr.replaceAll('\\', '/'), 'linked-docs/incorrect.md:1:10 error MD026/no-trailing-punctuation Trailing punctuation in heading [Punctuation: \'!\']');
+  t.is(error.exitCode, 1);
+});
+
 test('linting of incorrect Markdown via npm run file fails with eol', async t => {
   const error = await t.throwsAsync(() => nanoSpawn('npm', ['run', 'invalid']));
   t.regex(error.stderr, /MD\d{3}.*((\nnpm ERR!)|$)/v);
