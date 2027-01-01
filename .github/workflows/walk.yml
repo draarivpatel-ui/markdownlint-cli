@@ -12,9 +12,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
+        include:
+          - os: ubuntu-latest
+            node: 22
+          - os: ubuntu-latest
+            node: 24
+          - os: ubuntu-latest
+            node: 26
+          - os: windows-latest
+            node: 22
+          - os: windows-latest
+            node: 24
+          - os: windows-latest
+            node: 26
+          - os: macos-latest
+            node: 22
+          - os: macos-latest
+            node: 26
     steps:
       - uses: actions/checkout@v7
         with:
@@ -22,11 +36,14 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
 
       - name: Install project packages
         run: npm ci
 
-      - name: Run symbolic link regression test
-        run: npx ava test/test.js --match "linting a directory through a symbolic link works"
+      - name: Lint changed files
+        run: npx xo markdownlint.js test/test.js
+
+      - name: Run full test suite
+        run: npm test
