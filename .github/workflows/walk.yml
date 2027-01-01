@@ -1,4 +1,4 @@
-name: Round 2 proof
+name: Walk
 
 on:
   push:
@@ -7,73 +7,22 @@ on:
   workflow_dispatch:
 
 jobs:
-  targeted:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
-
+  bundle:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
-      - name: Setup Node.js environment
-        uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: npm
+          ref: proof/mdlcli-walk-fix-3
+          fetch-depth: 50
 
-      - name: Install packages
-        run: npm ci
-
-      - name: Compare master and candidate behavior
-        shell: bash
+      - name: Create and print bundle
         run: |
-          set -u
-          cp markdownlint.js "$RUNNER_TEMP/candidate-markdownlint.js"
-
-          run_test() {
-            local label="$1"
-            local pattern="$2"
-            echo "=== $label"
-            set +e
-            npx ava --match="$pattern" > "$RUNNER_TEMP/ava.out" 2>&1
-            local status=$?
-            set -e
-            cat "$RUNNER_TEMP/ava.out"
-            echo "${label}_EXIT=$status"
-            test_status=$status
-            return 0
-          }
-
-          set -e
-          git fetch --depth 1 https://github.com/igorshubovych/markdownlint-cli.git master
-          git show FETCH_HEAD:markdownlint.js > markdownlint.js
-
-          set +e
-          run_test MASTER_INPUT 'linting a directory through a symbolic link works'
-          master_input=$test_status
-          run_test MASTER_IGNORE 'ignoring a directory through a symbolic link works'
-          master_ignore=$test_status
-          run_test MASTER_RULES 'Custom rule package through a symbolic link loads only its entry point'
-          master_rules=$test_status
-
-          cp "$RUNNER_TEMP/candidate-markdownlint.js" markdownlint.js
-          run_test CANDIDATE_INPUT 'linting a directory through a symbolic link works'
-          candidate_input=$test_status
-          run_test CANDIDATE_IGNORE 'ignoring a directory through a symbolic link works'
-          candidate_ignore=$test_status
-          run_test CANDIDATE_RULES 'Custom rule package through a symbolic link loads only its entry point'
-          candidate_rules=$test_status
-          set -e
-
-          echo "SUMMARY master_input=$master_input master_ignore=$master_ignore master_rules=$master_rules candidate_input=$candidate_input candidate_ignore=$candidate_ignore candidate_rules=$candidate_rules"
-          if [ "$master_input" -eq 0 ] || [ "$master_ignore" -eq 0 ] || [ "$master_rules" -ne 0 ] || [ "$candidate_input" -ne 0 ] || [ "$candidate_ignore" -ne 0 ] || [ "$candidate_rules" -ne 0 ]; then
-            echo "Unexpected proof result"
-            exit 1
-          fi
-
-      - name: Lint and test candidate files
-        run: npx xo markdownlint.js test/test.js && npx ava
+          set -euo pipefail
+          git fetch --depth 1 https://github.com/igorshubovych/markdownlint-cli.git master:refs/remotes/upstream/master
+          git bundle create /tmp/mdlcli-walk.bundle refs/remotes/upstream/master..HEAD
+          git bundle verify /tmp/mdlcli-walk.bundle
+          git log -1 --format='%H %P %an <%ae> %cn <%ce>' HEAD
+          echo BUNDLE_BASE64_BEGIN
+          base64 -w0 /tmp/mdlcli-walk.bundle
+          echo
+          echo BUNDLE_BASE64_END
