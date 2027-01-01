@@ -398,6 +398,36 @@ function configWalk() {
   write(path.join(emptyRoot, 'target.md'), target);
   const emptyResult = cli(['--config', 'empty.yaml', 'target.md'], {cwd: emptyRoot});
   observe('empty YAML configuration file', 'border case compared with parser behavior', `exit=${emptyResult.code}; stderr=${emptyResult.stderr}`);
+
+  const numericRoot = path.join(root, 'numeric-borders');
+  write(path.join(numericRoot, 'target.md'), '# 123456789\n');
+  const numericDetails = [];
+  for (const lineLength of [0, 1, -1, 9007199254740991]) {
+    write(path.join(numericRoot, 'config.json'), JSON.stringify({default: false, MD013: {line_length: lineLength}}));
+    const result = cli(['--json', '--config', 'config.json', 'target.md'], {cwd: numericRoot});
+    let same = false;
+    let why = '';
+    try {
+      const config = readConfig(path.join(numericRoot, 'config.json'), configParsers);
+      const direct = inCwd(numericRoot, () => lint({markdownItFactory, config, files: ['target.md']})['target.md']);
+      same = JSON.stringify(canonicalErrors(direct)) === JSON.stringify(canonicalErrors(parseCliJson(result)));
+    } catch (error) {
+      why = error.message;
+    }
+
+    numericDetails.push(`${lineLength}:${same ? 'same' : 'different'}:${result.code}:${why}`);
+  }
+
+  check('numeric line-length borders match markdownlint library', numericDetails.every(item => item.includes(':same:')), 'markdownlint library with the same JSON configuration', numericDetails.join('; '));
+
+  const iniRoot = path.join(root, 'ini');
+  write(path.join(iniRoot, 'target.md'), '# Heading!\n');
+  write(path.join(iniRoot, '.markdownlintrc'), 'default = true\nMD026 = false\n');
+  const iniBoolean = cli(['target.md'], {cwd: iniRoot});
+  observe('INI .markdownlintrc boolean false', 'README documents INI; run-con documentation warns that values are strings', `exit=${iniBoolean.code}; stderr=${iniBoolean.stderr}`);
+  write(path.join(iniRoot, '.markdownlintrc'), '[MD013]\nline_length = 3\n');
+  const iniNumber = cli(['target.md'], {cwd: iniRoot});
+  observe('INI .markdownlintrc numeric option', 'README documents INI; closed issue 74 concerned numeric strings', `exit=${iniNumber.code}; stderr=${iniNumber.stderr}`);
 }
 
 function enableDisableWalk() {
